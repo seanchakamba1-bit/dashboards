@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bright Coffee Shop — Google Looker Studio Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Roboto',sans-serif; background:#f1f3f4; color:#202124; min-height:100vh; }
+
+  .header {
+    background:#fff; padding:12px 24px;
+    display:flex; align-items:center; gap:16px;
+    border-bottom:1px solid #dadce0;
+    position:sticky; top:0; z-index:100;
+    box-shadow:0 1px 3px rgba(0,0,0,.1);
+  }
+  .logo { width:32px;height:32px;border-radius:6px;
+    background:linear-gradient(135deg,#FF6B35,#6B4226);
+    display:flex;align-items:center;justify-content:center;
+    font-size:16px; }
+  .header h1 { font-family:'Google Sans',sans-serif; font-size:18px; font-weight:500; }
+  .chip { background:#fce8e6; color:#c5221f; border-radius:16px; padding:4px 14px; font-size:12px; font-weight:500; border:1px solid #f5c6c2; }
+  .chip.green { background:#e6f4ea; color:#137333; border-color:#b7dfbf; }
+  .chip.blue { background:#e8f0fe; color:#1a73e8; border-color:#c5d6fc; }
+  .header-right { margin-left:auto; font-size:13px; color:#5f6368; background:#fff; border:1px solid #dadce0; border-radius:6px; padding:5px 12px; }
+
+  .page { padding:20px 24px; max-width:1400px; margin:0 auto; }
+  .section-title { font-family:'Google Sans',sans-serif; font-size:13px; font-weight:500; color:#5f6368; text-transform:uppercase; letter-spacing:.08em; margin-bottom:12px; }
+
+  .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  .kpi { background:#fff; border-radius:8px; border:1px solid #dadce0; padding:16px 20px; }
+  .kpi:hover { box-shadow:0 2px 8px rgba(0,0,0,.1); }
+  .kpi-label { font-size:12px; color:#5f6368; margin-bottom:6px; }
+  .kpi-val { font-family:'Google Sans',sans-serif; font-size:28px; font-weight:500; color:#202124; }
+  .kpi-sub { font-size:12px; margin-top:4px; color:#34a853; }
+  .kpi-sub.neutral { color:#5f6368; }
+
+  .g3 { display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px; }
+  .g2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .g3eq { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:12px; }
+
+  .card { background:#fff; border-radius:8px; border:1px solid #dadce0; padding:16px; }
+  .card-title { font-family:'Google Sans',sans-serif; font-size:13px; font-weight:500; color:#202124; margin-bottom:4px; }
+  .card-sub { font-size:11px; color:#80868b; margin-bottom:14px; }
+
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; padding:8px 12px; border-bottom:2px solid #dadce0; font-weight:500; color:#5f6368; font-size:12px; white-space:nowrap; }
+  td { padding:8px 12px; border-bottom:1px solid #f1f3f4; }
+  tr:hover td { background:#f8f9fa; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:500; }
+  .b-coffee { background:#fce8e6; color:#c5221f; }
+  .b-tea { background:#e6f4ea; color:#137333; }
+  .b-bakery { background:#fef7e0; color:#f29900; }
+  .b-choco { background:#f3e8fd; color:#7627bb; }
+  .b-other { background:#e8f0fe; color:#1a73e8; }
+
+  .bar-row { display:flex; align-items:center; gap:8px; }
+  .bar-track { flex:1; height:6px; background:#f1f3f4; border-radius:3px; }
+  .bar-val { height:6px; border-radius:3px; }
+
+  .footer { text-align:center; padding:20px; font-size:11px; color:#80868b; border-top:1px solid #dadce0; margin-top:8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">☕</div>
+  <h1>Bright Coffee Shop Sales</h1>
+  <span class="chip">☕ All Products</span>
+  <span class="chip green">📍 All Locations</span>
+  <span class="chip blue">📅 Jan–Jun 2023</span>
+  <div class="header-right">Jan 1, 2023 – Jun 30, 2023</div>
+</div>
+
+<div class="page">
+  <p class="section-title">Key Metrics</p>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-val">$698K</div>
+      <div class="kpi-sub">↑ H1 2023 total</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Transactions</div>
+      <div class="kpi-val">149K</div>
+      <div class="kpi-sub neutral">Avg $4.68 per sale</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Store Locations</div>
+      <div class="kpi-val">3</div>
+      <div class="kpi-sub neutral">NY Metro Area</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Top Category</div>
+      <div class="kpi-val">Coffee</div>
+      <div class="kpi-sub">$270K · 39.2% of rev</div>
+    </div>
+  </div>
+
+  <p class="section-title">Revenue Trends</p>
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Monthly Revenue Trend</div>
+      <div class="card-sub">Total revenue (qty × unit price) per month</div>
+      <canvas id="coffeeMonthly" height="160"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by Category</div>
+      <div class="card-sub">Doughnut — % of total revenue</div>
+      <canvas id="coffeeDonut" height="160"></canvas>
+    </div>
+  </div>
+
+  <p class="section-title">Store &amp; Product Analysis</p>
+  <div class="g3eq">
+    <div class="card">
+      <div class="card-title">Revenue by Store Location</div>
+      <div class="card-sub">Bar chart</div>
+      <canvas id="coffeeStore" height="170"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Product Types</div>
+      <div class="card-sub">By transaction count</div>
+      <canvas id="coffeeProduct" height="170"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Avg Qty per Transaction</div>
+      <div class="card-sub">By store location</div>
+      <canvas id="coffeeQty" height="170"></canvas>
+    </div>
+  </div>
+
+  <p class="section-title">Category Breakdown</p>
+  <div class="card">
+    <div class="card-title">Category Performance Table</div>
+    <div class="card-sub">Revenue, transactions and share per product category</div>
+    <table>
+      <thead><tr><th>Category</th><th>Transactions</th><th>Revenue</th><th>Revenue Share</th><th>Avg Unit Price</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="badge b-coffee">Coffee</span></td>
+          <td>58,416</td><td>$269,952</td>
+          <td><div class="bar-row"><div class="bar-track"><div class="bar-val" style="width:100%;background:#ea4335"></div></div>39%</div></td>
+          <td>$3.50</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-tea">Tea</span></td>
+          <td>45,449</td><td>$196,406</td>
+          <td><div class="bar-row"><div class="bar-track"><div class="bar-val" style="width:73%;background:#34a853"></div></div>28%</div></td>
+          <td>$3.25</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-bakery">Bakery</span></td>
+          <td>22,796</td><td>$82,316</td>
+          <td><div class="bar-row"><div class="bar-track"><div class="bar-val" style="width:31%;background:#fbbc04"></div></div>12%</div></td>
+          <td>$3.60</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-choco">Drinking Choc.</span></td>
+          <td>11,468</td><td>$72,416</td>
+          <td><div class="bar-row"><div class="bar-track"><div class="bar-val" style="width:27%;background:#9b27af"></div></div>10%</div></td>
+          <td>$4.50</td>
+        </tr>
+        <tr>
+          <td><span class="badge b-other">Others</span></td>
+          <td>10,987</td><td>$77,722</td>
+          <td><div class="bar-row"><div class="bar-track"><div class="bar-val" style="width:29%;background:#4285f4"></div></div>11%</div></td>
+          <td>$5.10</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="section-title" style="margin-top:16px">Location Deep Dive</p>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Monthly Revenue by Store</div>
+      <div class="card-sub">Stacked bar — all 3 locations</div>
+      <canvas id="coffeeStoreMonth" height="190"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Category Mix per Store</div>
+      <div class="card-sub">Share of transactions by location</div>
+      <canvas id="coffeeCatStore" height="190"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Bright Coffee Shop · 149,116 transactions · Jan–Jun 2023 · Google Looker Studio Style Dashboard</div>
+
+<script>
+Chart.defaults.font.family="'Roboto',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color='#5f6368';
+Chart.defaults.plugins.legend.labels.boxWidth=10;
+
+const RED='#ea4335',BLUE='#4285f4',GREEN='#34a853',YEL='#fbbc04',TEAL='#00bcd4',PURP='#9c27b0',ORG='#ff7043';
+
+new Chart(document.getElementById('coffeeMonthly'),{
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets:[{label:'Revenue',
+      data:[81678,76145,98835,118941,156728,166486],
+      backgroundColor:[BLUE+'bb',BLUE+'bb',BLUE+'bb',BLUE+'bb',RED+'bb',RED],
+      borderRadius:4}]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},
+    scales:{y:{grid:{color:'#f1f3f4'},ticks:{callback:v=>'$'+v/1000+'k'}},x:{grid:{display:false}}}
+  }
+});
+
+new Chart(document.getElementById('coffeeDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['Coffee','Tea','Bakery','Drk. Choc.','Other'],
+    datasets:[{data:[269952,196406,82316,72416,77722],
+      backgroundColor:[RED,GREEN,YEL,PURP,BLUE],borderWidth:2,borderColor:'#fff'}]
+  },
+  options:{
+    responsive:true,cutout:'65%',
+    plugins:{legend:{position:'bottom'}}
+  }
+});
+
+new Chart(document.getElementById('coffeeStore'),{
+  type:'bar',
+  data:{
+    labels:["Hell's Kitchen","Astoria","Lower Manhattan"],
+    datasets:[{label:'Revenue',data:[236000,237000,225000],
+      backgroundColor:[RED+'bb',GREEN+'bb',BLUE+'bb'],borderRadius:4}]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},
+    scales:{y:{grid:{color:'#f1f3f4'},ticks:{callback:v=>'$'+v/1000+'k'}},x:{grid:{display:false},ticks:{maxRotation:0}}}
+  }
+});
+
+new Chart(document.getElementById('coffeeProduct'),{
+  type:'bar',
+  data:{
+    labels:['Barista Espresso','Brewed Chai','Gourmet Drip','Hot Choc.','Drip Coffee'],
+    datasets:[{label:'Transactions',data:[12000,9500,8800,7200,6900],
+      backgroundColor:[RED,ORG,YEL,PURP,BLUE].map(c=>c+'cc'),borderRadius:4}]
+  },
+  options:{
+    responsive:true,indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#f1f3f4'}},y:{grid:{display:false}}}
+  }
+});
+
+new Chart(document.getElementById('coffeeQty'),{
+  type:'bar',
+  data:{
+    labels:["Hell's Kitchen","Astoria","Lower Manhattan"],
+    datasets:[{label:'Avg Qty',data:[1.82,1.79,1.76],backgroundColor:[RED,GREEN,BLUE],borderRadius:6}]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#f1f3f4'},min:1.6,ticks:{callback:v=>v.toFixed(2)}},x:{grid:{display:false},ticks:{maxRotation:0}}}
+  }
+});
+
+new Chart(document.getElementById('coffeeStoreMonth'),{
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets:[
+      {label:"Hell's Kitchen",data:[27600,25700,33300,40200,52900,56300],backgroundColor:RED+'bb',borderRadius:2},
+      {label:'Astoria',data:[27200,25400,33200,39600,51800,59800],backgroundColor:GREEN+'bb',borderRadius:2},
+      {label:'Lower Manhattan',data:[26878,25045,32335,39141,52028,50386],backgroundColor:BLUE+'bb',borderRadius:2}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'top'}},
+    scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid:{color:'#f1f3f4'},ticks:{callback:v=>'$'+v/1000+'k'}}}
+  }
+});
+
+new Chart(document.getElementById('coffeeCatStore'),{
+  type:'bar',
+  data:{
+    labels:["Hell's Kitchen","Astoria","Lower Manhattan"],
+    datasets:[
+      {label:'Coffee',data:[39,40,38],backgroundColor:RED+'bb'},
+      {label:'Tea',data:[29,28,31],backgroundColor:GREEN+'bb'},
+      {label:'Bakery',data:[15,16,15],backgroundColor:YEL+'bb'},
+      {label:'Other',data:[17,16,16],backgroundColor:BLUE+'bb'}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'top'}},
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{maxRotation:0}},
+      y:{stacked:true,grid:{color:'#f1f3f4'},ticks:{callback:v=>v+'%'},max:100}
+    }
+  }
+});
+</script>
+</body>
+</html>

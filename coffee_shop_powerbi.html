@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bright Coffee Shop — Power BI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #1B1A19;
+    --panel: #252423;
+    --card: #2D2C2B;
+    --border: #3E3D3C;
+    --text: #E0DFDE;
+    --muted: #A19F9D;
+    --accent: #FF6B35;
+    --accent2: #F2C94C;
+    --coffee: #6B4226;
+    --blue: #118DFF;
+    --green: #00B294;
+    --red: #E74C3C;
+    --purple: #9B59B6;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+
+  .topbar {
+    background:#111110; height:48px;
+    display:flex; align-items:center;
+    border-bottom:1px solid var(--border);
+  }
+  .topbar-logo {
+    width:48px; height:48px;
+    background:linear-gradient(135deg,var(--accent),var(--coffee));
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; flex-shrink:0;
+  }
+  .topbar-title { padding:0 20px; font-size:14px; font-weight:600; color:#fff; }
+  .topbar-tabs { display:flex; margin-left:auto; }
+  .topbar-tab { padding:0 20px; height:48px; display:flex; align-items:center; font-size:13px; color:var(--muted); border-bottom:2px solid transparent; }
+  .topbar-tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+
+  .layout { display:grid; grid-template-columns:220px 1fr; height:calc(100vh - 48px); }
+
+  .sidebar { background:#111110; border-right:1px solid var(--border); padding:16px 0; overflow-y:auto; }
+  .sidebar-section { margin-bottom:20px; }
+  .s-label { font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.1em; padding:0 16px; margin-bottom:8px; }
+  .slicer { padding:0 16px; }
+  .sitem { display:flex; align-items:center; gap:8px; padding:5px 0; font-size:12px; color:var(--text); cursor:pointer; }
+  .sitem input { accent-color:var(--accent); }
+  .sitem.all { color:var(--accent); font-weight:600; }
+  .sdivider { height:1px; background:var(--border); margin:12px 16px; }
+  .metric-mini { padding:0 16px; }
+  .metric-mini-item { display:flex; justify-content:space-between; padding:6px 0; font-size:12px; border-bottom:1px solid var(--border); }
+  .metric-mini-item:last-child { border:none; }
+  .metric-mini-val { font-weight:600; color:var(--accent2); }
+
+  .main { padding:14px; overflow-y:auto; }
+  .page-title { font-size:16px; font-weight:600; color:#fff; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .page-title span { font-size:11px; color:var(--muted); font-weight:400; }
+
+  .kpi-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:12px; }
+  .kpi { background:var(--card); border:1px solid var(--border); border-radius:4px; padding:14px 16px; border-left:3px solid var(--accent); }
+  .kpi:nth-child(2) { border-left-color:var(--accent2); }
+  .kpi:nth-child(3) { border-left-color:var(--green); }
+  .kpi:nth-child(4) { border-left-color:var(--purple); }
+  .kpi-label { font-size:11px; color:var(--muted); margin-bottom:6px; }
+  .kpi-val { font-size:26px; font-weight:700; color:#fff; line-height:1; }
+  .kpi-sub { font-size:11px; color:var(--muted); margin-top:4px; }
+
+  .row-2 { display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:10px; }
+  .row-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:10px; }
+  .row-2b { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .viz { background:var(--card); border:1px solid var(--border); border-radius:4px; padding:14px; }
+  .viz:hover { border-color:#555; }
+  .viz-title { font-size:12px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .viz-sub { font-size:10px; color:var(--muted); margin-bottom:12px; }
+
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { padding:6px 10px; text-align:left; color:var(--muted); font-weight:500; font-size:11px; border-bottom:1px solid var(--border); }
+  td { padding:6px 10px; border-bottom:1px solid var(--border); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,.03); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
+  .p-coffee { background:rgba(255,107,53,.2); color:var(--accent); }
+  .p-tea { background:rgba(0,178,148,.2); color:var(--green); }
+  .p-bakery { background:rgba(242,201,76,.2); color:var(--accent2); }
+  .p-choco { background:rgba(155,89,182,.2); color:var(--purple); }
+  .p-other { background:rgba(17,141,255,.2); color:var(--blue); }
+
+  .mbar { display:flex; align-items:center; gap:6px; }
+  .mtrack { flex:1; height:4px; background:var(--border); border-radius:2px; }
+  .mfill { height:4px; border-radius:2px; }
+
+  .footer { text-align:right; font-size:10px; color:var(--muted); padding:8px 14px; border-top:1px solid var(--border); background:#111110; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">☕</div>
+  <div class="topbar-title">Bright Coffee Shop · Power BI</div>
+  <div class="topbar-tabs">
+    <div class="topbar-tab active">Overview</div>
+    <div class="topbar-tab">Products</div>
+    <div class="topbar-tab">Locations</div>
+    <div class="topbar-tab">Time</div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="s-label">Filters</div>
+      <div class="slicer">
+        <div class="s-label" style="padding:0;margin-bottom:4px">Product Category</div>
+        <label class="sitem all"><input type="checkbox" checked> (All Categories)</label>
+        <label class="sitem"><input type="checkbox" checked> Coffee</label>
+        <label class="sitem"><input type="checkbox" checked> Tea</label>
+        <label class="sitem"><input type="checkbox" checked> Bakery</label>
+        <label class="sitem"><input type="checkbox" checked> Drk. Chocolate</label>
+        <label class="sitem"><input type="checkbox" checked> Other</label>
+      </div>
+    </div>
+    <div class="sdivider"></div>
+    <div class="sidebar-section">
+      <div class="slicer">
+        <div class="s-label" style="padding:0;margin-bottom:4px">Store Location</div>
+        <label class="sitem all"><input type="checkbox" checked> (All Stores)</label>
+        <label class="sitem"><input type="checkbox" checked> Hell's Kitchen</label>
+        <label class="sitem"><input type="checkbox" checked> Astoria</label>
+        <label class="sitem"><input type="checkbox" checked> Lower Manhattan</label>
+      </div>
+    </div>
+    <div class="sdivider"></div>
+    <div class="sidebar-section">
+      <div class="s-label">Quick Stats</div>
+      <div class="metric-mini">
+        <div class="metric-mini-item"><span>Transactions</span><span class="metric-mini-val">149,116</span></div>
+        <div class="metric-mini-item"><span>Total Revenue</span><span class="metric-mini-val">$698K</span></div>
+        <div class="metric-mini-item"><span>Avg Ticket</span><span class="metric-mini-val">$4.68</span></div>
+        <div class="metric-mini-item"><span>Stores</span><span class="metric-mini-val">3</span></div>
+        <div class="metric-mini-item"><span>Products</span><span class="metric-mini-val">79+</span></div>
+        <div class="metric-mini-item"><span>Period</span><span class="metric-mini-val">H1 2023</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="page-title">Coffee Sales Overview <span>· H1 2023 · New York</span></div>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">TOTAL REVENUE</div>
+        <div class="kpi-val">$698K</div>
+        <div class="kpi-sub">▲ H1 2023</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">TRANSACTIONS</div>
+        <div class="kpi-val">149K</div>
+        <div class="kpi-sub">6-month total</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">TOP CATEGORY</div>
+        <div class="kpi-val" style="font-size:18px;padding-top:4px">Coffee</div>
+        <div class="kpi-sub">$270K · 39% of rev</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">BEST MONTH</div>
+        <div class="kpi-val" style="font-size:20px;padding-top:4px">June</div>
+        <div class="kpi-sub">$166K revenue</div>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div class="viz">
+        <div class="viz-title">Monthly Revenue Trend</div>
+        <div class="viz-sub">Line + area chart · Jan–Jun 2023</div>
+        <canvas id="pbiCoffeeMonthly" height="140"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Revenue by Category</div>
+        <div class="viz-sub">Doughnut</div>
+        <canvas id="pbiCoffeeDonut" height="140"></canvas>
+      </div>
+    </div>
+
+    <div class="row-3">
+      <div class="viz">
+        <div class="viz-title">Revenue by Store</div>
+        <div class="viz-sub">Bar chart · 3 locations</div>
+        <canvas id="pbiStore" height="150"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Top Product Types</div>
+        <div class="viz-sub">Horizontal bar · by transactions</div>
+        <canvas id="pbiCoffeeProduct" height="150"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Transactions by Hour Band</div>
+        <div class="viz-sub">Morning / Midday / Afternoon</div>
+        <canvas id="pbiHour" height="150"></canvas>
+      </div>
+    </div>
+
+    <div class="row-2b">
+      <div class="viz">
+        <div class="viz-title">Category Performance</div>
+        <div class="viz-sub">Tabular · ranked by revenue</div>
+        <table>
+          <thead><tr><th>Category</th><th>Txns</th><th>Revenue</th><th>Rev Share</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill p-coffee">Coffee</span></td><td>58,416</td><td>$269,952</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:100%;background:var(--accent)"></div></div>39%</div></td></tr>
+            <tr><td><span class="pill p-tea">Tea</span></td><td>45,449</td><td>$196,406</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:73%;background:var(--green)"></div></div>28%</div></td></tr>
+            <tr><td><span class="pill p-bakery">Bakery</span></td><td>22,796</td><td>$82,316</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:31%;background:var(--accent2)"></div></div>12%</div></td></tr>
+            <tr><td><span class="pill p-choco">Drk. Choc.</span></td><td>11,468</td><td>$72,416</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:27%;background:var(--purple)"></div></div>10%</div></td></tr>
+            <tr><td><span class="pill p-other">Other</span></td><td>10,987</td><td>$77,722</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:29%;background:var(--blue)"></div></div>11%</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Monthly Revenue by Store</div>
+        <div class="viz-sub">Stacked column</div>
+        <canvas id="pbiStoreMonth" height="165"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Bright Coffee Shop · 149,116 transactions · H1 2023 · Power BI Style Dashboard</div>
+
+<script>
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color='#A19F9D';
+Chart.defaults.plugins.legend.labels.boxWidth=10;
+Chart.defaults.plugins.legend.labels.color='#A19F9D';
+
+const ACC='#FF6B35',ACC2='#F2C94C',BLUE='#118DFF',GREEN='#00B294',PURP='#9B59B6',RED='#E74C3C';
+
+// Line area monthly
+new Chart(document.getElementById('pbiCoffeeMonthly'),{
+  type:'line',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets:[{
+      label:'Revenue',
+      data:[81678,76145,98835,118941,156728,166486],
+      borderColor:ACC,backgroundColor:ACC+'33',
+      fill:true,tension:.4,pointRadius:4,pointBackgroundColor:ACC,borderWidth:2
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},
+    scales:{y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v/1000+'k'}},x:{grid:{display:false}}}
+  }
+});
+
+// Donut
+new Chart(document.getElementById('pbiCoffeeDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['Coffee','Tea','Bakery','Drk. Choc.','Other'],
+    datasets:[{data:[269952,196406,82316,72416,77722],
+      backgroundColor:[ACC,GREEN,ACC2,PURP,BLUE],borderColor:'#2D2C2B',borderWidth:3}]
+  },
+  options:{responsive:true,cutout:'70%',plugins:{legend:{position:'bottom'}}}
+});
+
+// Store bar
+new Chart(document.getElementById('pbiStore'),{
+  type:'bar',
+  data:{
+    labels:["Hell's K.","Astoria","L. Manhattan"],
+    datasets:[{label:'Revenue',data:[236000,237000,225000],
+      backgroundColor:[ACC+'cc',GREEN+'cc',BLUE+'cc'],borderRadius:4}]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},
+    scales:{y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v/1000+'k'}},x:{grid:{display:false}}}
+  }
+});
+
+// Product horizontal
+new Chart(document.getElementById('pbiCoffeeProduct'),{
+  type:'bar',
+  data:{
+    labels:['Barista Espresso','Brewed Chai','Gourmet Drip','Hot Choc.','Drip Coffee'],
+    datasets:[{label:'Transactions',data:[12000,9500,8800,7200,6900],
+      backgroundColor:[ACC,ACC2,GREEN,PURP,BLUE].map(c=>c+'cc'),borderRadius:4}]
+  },
+  options:{
+    responsive:true,indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},y:{grid:{display:false},ticks:{color:'#A19F9D'}}}
+  }
+});
+
+// Hour band
+new Chart(document.getElementById('pbiHour'),{
+  type:'doughnut',
+  data:{
+    labels:['Morning 6–11am','Midday 11am–3pm','Afternoon 3–8pm'],
+    datasets:[{data:[52,28,20],backgroundColor:[ACC,GREEN,BLUE],borderColor:'#2D2C2B',borderWidth:3}]
+  },
+  options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom'}}}
+});
+
+// Stacked store month
+new Chart(document.getElementById('pbiStoreMonth'),{
+  type:'bar',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun'],
+    datasets:[
+      {label:"Hell's K.",data:[27600,25700,33300,40200,52900,56300],backgroundColor:ACC+'bb',borderRadius:2},
+      {label:'Astoria',data:[27200,25400,33200,39600,51800,59800],backgroundColor:GREEN+'bb',borderRadius:2},
+      {label:'L. Manhattan',data:[26878,25045,32335,39141,52028,50386],backgroundColor:BLUE+'bb',borderRadius:2}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'top'}},
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{color:'#A19F9D'}},
+      y:{stacked:true,grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v/1000+'k'}}
+    }
+  }
+});
+</script>
+</body>
+</html>

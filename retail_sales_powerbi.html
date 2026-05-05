@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retail Sales — Power BI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --accent: #F2C94C;
+    --accent2: #F27C3E;
+    --primary: #252423;
+    --panel: #2D2C2B;
+    --border: #3E3D3C;
+    --text: #E0DFDE;
+    --muted: #A19F9D;
+    --blue: #118DFF;
+    --green: #00B294;
+    --red: #FF4F6D;
+    --purple: #9B59B6;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background: var(--primary); color: var(--text); font-family: 'DM Sans', 'Segoe UI', sans-serif; min-height:100vh; }
+
+  /* Top Bar */
+  .topbar {
+    background: #1B1A19;
+    display: flex; align-items: center; gap: 0;
+    border-bottom: 1px solid var(--border);
+    height: 48px;
+    padding: 0;
+  }
+  .topbar-logo {
+    background: #F2C94C;
+    display: flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; flex-shrink: 0;
+    font-size: 22px;
+  }
+  .topbar-title {
+    padding: 0 20px;
+    font-size: 14px; font-weight: 600; color: #fff;
+    letter-spacing: .01em;
+  }
+  .topbar-tabs {
+    display: flex; margin-left: auto;
+  }
+  .topbar-tab {
+    padding: 0 20px; height: 48px; display:flex; align-items:center;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  .topbar-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Layout */
+  .layout { display: grid; grid-template-columns: 220px 1fr; height: calc(100vh - 48px); }
+
+  /* Sidebar */
+  .sidebar {
+    background: #1B1A19;
+    border-right: 1px solid var(--border);
+    padding: 16px 0; overflow-y: auto;
+  }
+  .sidebar-section { margin-bottom: 20px; }
+  .sidebar-label {
+    font-size: 10px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+    padding: 0 16px; margin-bottom: 8px;
+  }
+  .slicer-group { padding: 0 16px; }
+  .slicer-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 0; font-size: 12px; cursor: pointer;
+    color: var(--text);
+  }
+  .slicer-item input[type=checkbox] { accent-color: var(--accent); }
+  .slicer-item.all { color: var(--accent); font-weight: 600; }
+  .sidebar-divider { height:1px; background:var(--border); margin:12px 16px; }
+
+  /* Main content */
+  .main { padding: 14px; overflow-y: auto; }
+  .page-title {
+    font-size: 16px; font-weight: 600; color: #fff;
+    margin-bottom: 14px; display:flex; align-items:center; gap:8px;
+  }
+  .page-title span { font-size:11px; color:var(--muted); font-weight:400; }
+
+  /* KPI row */
+  .kpi-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; margin-bottom: 12px; }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px 16px;
+    border-left: 3px solid var(--accent);
+    transition: border-left-color .2s;
+  }
+  .kpi:nth-child(2) { border-left-color: var(--blue); }
+  .kpi:nth-child(3) { border-left-color: var(--green); }
+  .kpi:nth-child(4) { border-left-color: var(--red); }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .kpi-val { font-size: 26px; font-weight: 700; color: #fff; line-height:1; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .kpi-arrow { color: var(--green); }
+
+  /* Charts */
+  .row-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .row-2b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .viz {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px;
+  }
+  .viz:hover { border-color: #555; }
+  .viz-title {
+    font-size: 12px; font-weight: 600; color: var(--text);
+    margin-bottom: 2px;
+  }
+  .viz-sub { font-size: 10px; color: var(--muted); margin-bottom: 12px; }
+
+  /* Table */
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { padding: 6px 10px; text-align:left; color:var(--muted); font-weight:500; font-size:11px; border-bottom:1px solid var(--border); }
+  td { padding: 6px 10px; border-bottom:1px solid var(--border); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background: rgba(255,255,255,.03); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:600; }
+  .pill-yellow { background:rgba(242,201,76,.2); color:var(--accent); }
+  .pill-blue { background:rgba(17,141,255,.2); color:var(--blue); }
+  .pill-green { background:rgba(0,178,148,.2); color:var(--green); }
+
+  .mini-bar { display:flex; align-items:center; gap:6px; }
+  .mini-track { flex:1; height:4px; background:var(--border); border-radius:2px; }
+  .mini-fill { height:4px; border-radius:2px; background:var(--blue); }
+
+  .footer {
+    text-align:right; font-size:10px; color:var(--muted);
+    padding: 8px 14px; border-top:1px solid var(--border);
+    background: #1B1A19;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">⚡</div>
+  <div class="topbar-title">Retail Sales Analytics · Power BI</div>
+  <div class="topbar-tabs">
+    <div class="topbar-tab active">Overview</div>
+    <div class="topbar-tab">Categories</div>
+    <div class="topbar-tab">Customers</div>
+    <div class="topbar-tab">Trends</div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Filters</div>
+      <div class="slicer-group">
+        <div class="sidebar-label" style="padding:0;margin-bottom:4px">Product Category</div>
+        <label class="slicer-item all"><input type="checkbox" checked> (Select All)</label>
+        <label class="slicer-item"><input type="checkbox" checked> Clothing</label>
+        <label class="slicer-item"><input type="checkbox" checked> Electronics</label>
+        <label class="slicer-item"><input type="checkbox" checked> Beauty</label>
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="slicer-group">
+        <div class="sidebar-label" style="padding:0;margin-bottom:4px">Gender</div>
+        <label class="slicer-item all"><input type="checkbox" checked> (Select All)</label>
+        <label class="slicer-item"><input type="checkbox" checked> Female</label>
+        <label class="slicer-item"><input type="checkbox" checked> Male</label>
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="slicer-group">
+        <div class="sidebar-label" style="padding:0;margin-bottom:4px">Date Range</div>
+        <label class="slicer-item all"><input type="checkbox" checked> 2023 Full Year</label>
+      </div>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Report Info</div>
+      <div style="padding:0 16px;font-size:11px;color:var(--muted);line-height:1.6">
+        1,000 Transactions<br>
+        Jan – Dec 2023<br>
+        3 Product Categories<br>
+        2 Gender Segments
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="page-title">
+      Sales Overview <span>· Fiscal Year 2023</span>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">TOTAL REVENUE</div>
+        <div class="kpi-val">$456K</div>
+        <div class="kpi-sub"><span class="kpi-arrow">▲</span> Full year 2023</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">TRANSACTIONS</div>
+        <div class="kpi-val">1,000</div>
+        <div class="kpi-sub">Avg ticket $456</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">TOP REVENUE CAT.</div>
+        <div class="kpi-val" style="font-size:18px;padding-top:4px">Electronics</div>
+        <div class="kpi-sub">$278,730 · 34.2% of txns</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">UNITS SOLD</div>
+        <div class="kpi-val">3,091</div>
+        <div class="kpi-sub">Avg 3.1 units / txn</div>
+      </div>
+    </div>
+
+    <!-- Monthly + Donut -->
+    <div class="row-2">
+      <div class="viz">
+        <div class="viz-title">Revenue by Month</div>
+        <div class="viz-sub">Sum of Total Amount · Bar chart</div>
+        <canvas id="pbiMonthly" height="140"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Category Share</div>
+        <div class="viz-sub">% of transactions</div>
+        <canvas id="pbiDonut" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- 3 charts -->
+    <div class="row-3">
+      <div class="viz">
+        <div class="viz-title">Revenue by Gender</div>
+        <div class="viz-sub">Clustered bar</div>
+        <canvas id="pbiGender" height="150"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Age Group Distribution</div>
+        <div class="viz-sub">Buyer count by age band</div>
+        <canvas id="pbiAge" height="150"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Avg Unit Price</div>
+        <div class="viz-sub">By product category</div>
+        <canvas id="pbiPrice" height="150"></canvas>
+      </div>
+    </div>
+
+    <!-- Table + Stacked -->
+    <div class="row-2b">
+      <div class="viz">
+        <div class="viz-title">Category Performance</div>
+        <div class="viz-sub">Tabular · ranked by revenue</div>
+        <table>
+          <thead><tr><th>Category</th><th>Txns</th><th>Revenue</th><th>Revenue %</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="pill pill-blue">Electronics</span></td>
+              <td>342</td><td>$278,730</td>
+              <td><div class="mini-bar"><div class="mini-track"><div class="mini-fill" style="width:100%;background:#118DFF"></div></div>61%</div></td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-yellow">Clothing</span></td>
+              <td>351</td><td>$140,400</td>
+              <td><div class="mini-bar"><div class="mini-track"><div class="mini-fill" style="width:51%;background:#F2C94C"></div></div>31%</div></td>
+            </tr>
+            <tr>
+              <td><span class="pill pill-green">Beauty</span></td>
+              <td>307</td><td>$37,454</td>
+              <td><div class="mini-bar"><div class="mini-track"><div class="mini-fill" style="width:13%;background:#00B294"></div></div>8%</div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Gender × Category Revenue</div>
+        <div class="viz-sub">Stacked column chart</div>
+        <canvas id="pbiStacked" height="150"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Retail Sales Dataset · Power BI Style · Data refreshed Jan–Dec 2023</div>
+
+<script>
+Chart.defaults.font.family="'DM Sans','Segoe UI',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color='#A19F9D';
+Chart.defaults.plugins.legend.labels.boxWidth=10;
+Chart.defaults.plugins.legend.labels.color='#A19F9D';
+
+const ACCENT='#F2C94C',BLUE='#118DFF',GREEN='#00B294',RED='#FF4F6D',PURPLE='#9B59B6';
+
+// Monthly
+new Chart(document.getElementById('pbiMonthly'),{
+  type:'bar',
+  data:{
+    labels:['J','F','M','A','M','J','J','A','S','O','N','D'],
+    datasets:[{
+      label:'Revenue',
+      data:[35450,44060,28990,33870,53150,36715,35465,36960,23620,46580,34920,44690],
+      backgroundColor:Array(12).fill(0).map((_,i)=>i===4?ACCENT:BLUE+'99'),
+      borderRadius:3,hoverBackgroundColor:ACCENT
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>'$'+c.raw.toLocaleString()}}},
+    scales:{
+      y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v/1000+'k'}},
+      x:{grid:{display:false},ticks:{color:'#A19F9D'}}
+    }
+  }
+});
+
+// Donut
+new Chart(document.getElementById('pbiDonut'),{
+  type:'doughnut',
+  data:{
+    labels:['Clothing','Electronics','Beauty'],
+    datasets:[{data:[351,342,307],
+      backgroundColor:[ACCENT,BLUE,GREEN],
+      borderColor:'#2D2C2B',borderWidth:3}]
+  },
+  options:{
+    responsive:true,cutout:'70%',
+    plugins:{legend:{position:'bottom',labels:{color:'#A19F9D'}}}
+  }
+});
+
+// Gender
+new Chart(document.getElementById('pbiGender'),{
+  type:'bar',
+  data:{
+    labels:['Female','Male'],
+    datasets:[{label:'Transactions',data:[510,490],
+      backgroundColor:[PURPLE+'cc',BLUE+'cc'],borderRadius:4}]
+  },
+  options:{
+    responsive:true,indexAxis:'y',
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},
+      y:{grid:{display:false},ticks:{color:'#A19F9D'}}
+    }
+  }
+});
+
+// Age
+new Chart(document.getElementById('pbiAge'),{
+  type:'bar',
+  data:{
+    labels:['18-25','26-35','36-45','46-55','56-65'],
+    datasets:[{label:'Buyers',data:[168,214,198,232,188],
+      backgroundColor:[BLUE,GREEN,ACCENT,RED,PURPLE].map(c=>c+'cc'),borderRadius:4}]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},x:{grid:{display:false},ticks:{color:'#A19F9D'}}}
+  }
+});
+
+// Avg price
+new Chart(document.getElementById('pbiPrice'),{
+  type:'bar',
+  data:{
+    labels:['Clothing','Electronics','Beauty'],
+    datasets:[{label:'Avg Price',data:[400,815,122],
+      backgroundColor:[ACCENT,BLUE,GREEN],borderRadius:4}]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+c.raw}}},
+    scales:{y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v}},x:{grid:{display:false},ticks:{color:'#A19F9D'}}}
+  }
+});
+
+// Stacked
+new Chart(document.getElementById('pbiStacked'),{
+  type:'bar',
+  data:{
+    labels:['Clothing','Electronics','Beauty'],
+    datasets:[
+      {label:'Female',data:[73320,137088,18564],backgroundColor:PURPLE+'cc',borderRadius:2},
+      {label:'Male',data:[67080,141642,18890],backgroundColor:BLUE+'cc',borderRadius:2}
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'top'}},
+    scales:{
+      x:{stacked:true,grid:{display:false},ticks:{color:'#A19F9D'}},
+      y:{stacked:true,grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v/1000+'k'}}
+    }
+  }
+});
+</script>
+</body>
+</html>

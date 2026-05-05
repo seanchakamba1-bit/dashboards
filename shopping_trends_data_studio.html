@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopping Trends — Google Looker Studio Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Roboto',sans-serif;background:#f1f3f4;color:#202124;min-height:100vh;}
+
+  .header{background:#fff;padding:12px 24px;display:flex;align-items:center;gap:14px;
+    border-bottom:1px solid #dadce0;position:sticky;top:0;z-index:100;
+    box-shadow:0 1px 3px rgba(0,0,0,.1);}
+  .logo{width:32px;height:32px;border-radius:6px;
+    background:linear-gradient(135deg,#1a73e8,#a142f4);
+    display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .header h1{font-family:'Google Sans',sans-serif;font-size:18px;font-weight:500;}
+  .chip{border-radius:16px;padding:4px 14px;font-size:12px;font-weight:500;border:1px solid;}
+  .chip-blue{background:#e8f0fe;color:#1a73e8;border-color:#c5d6fc;}
+  .chip-purple{background:#f3e8fd;color:#7627bb;border-color:#d7aefb;}
+  .chip-green{background:#e6f4ea;color:#137333;border-color:#b7dfbf;}
+  .chip-orange{background:#fce8e6;color:#c5221f;border-color:#f5c6c2;}
+  .date-chip{margin-left:auto;font-size:13px;color:#5f6368;background:#fff;
+    border:1px solid #dadce0;border-radius:6px;padding:5px 14px;}
+
+  .page{padding:20px 24px;max-width:1400px;margin:0 auto;}
+  .section-title{font-family:'Google Sans',sans-serif;font-size:13px;font-weight:500;
+    color:#5f6368;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+  .kpi{background:#fff;border-radius:8px;border:1px solid #dadce0;padding:16px 18px;transition:box-shadow .2s;}
+  .kpi:hover{box-shadow:0 2px 8px rgba(0,0,0,.12);}
+  .kpi-label{font-size:12px;color:#5f6368;margin-bottom:6px;}
+  .kpi-val{font-family:'Google Sans',sans-serif;font-size:26px;font-weight:500;color:#202124;line-height:1.1;}
+  .kpi-sub{font-size:11px;margin-top:5px;}
+  .up{color:#34a853;} .neutral{color:#5f6368;} .purple{color:#a142f4;}
+
+  .g2{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px;}
+  .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;}
+  .g2b{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+  .g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin-bottom:12px;}
+
+  .card{background:#fff;border-radius:8px;border:1px solid #dadce0;padding:16px;}
+  .card:hover{box-shadow:0 1px 6px rgba(0,0,0,.1);}
+  .card-title{font-family:'Google Sans',sans-serif;font-size:13px;font-weight:500;color:#202124;margin-bottom:3px;}
+  .card-sub{font-size:11px;color:#80868b;margin-bottom:14px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{text-align:left;padding:8px 12px;border-bottom:2px solid #dadce0;
+    font-weight:500;color:#5f6368;font-size:12px;white-space:nowrap;}
+  td{padding:8px 12px;border-bottom:1px solid #f1f3f4;}
+  tr:hover td{background:#f8f9fa;}
+  .badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:500;}
+  .b1{background:#e8f0fe;color:#1a73e8;} .b2{background:#e6f4ea;color:#137333;}
+  .b3{background:#fef7e0;color:#f29900;} .b4{background:#f3e8fd;color:#7627bb;}
+
+  .bar-row{display:flex;align-items:center;gap:8px;}
+  .bar-track{flex:1;height:6px;background:#f1f3f4;border-radius:3px;}
+  .bar-fill{height:6px;border-radius:3px;}
+
+  /* Star rating */
+  .stars{color:#fbbc04;font-size:12px;letter-spacing:1px;}
+
+  .footer{text-align:center;padding:18px;font-size:11px;color:#80868b;
+    border-top:1px solid #dadce0;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🛒</div>
+  <h1>Shopping Trends Analytics</h1>
+  <span class="chip chip-blue">🛍️ All Categories</span>
+  <span class="chip chip-purple">📅 All Seasons</span>
+  <span class="chip chip-green">📍 All Locations</span>
+  <span class="chip chip-orange">👥 All Segments</span>
+  <div class="date-chip">3,900 Customer Records</div>
+</div>
+
+<div class="page">
+
+  <!-- KPIs -->
+  <p class="section-title">Key Performance Indicators</p>
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-val">$233K</div>
+      <div class="kpi-sub up">↑ Across 3,900 purchases</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Purchase</div>
+      <div class="kpi-val">$59.76</div>
+      <div class="kpi-sub neutral">Range: $20 – $100</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Unique Customers</div>
+      <div class="kpi-val">3,900</div>
+      <div class="kpi-sub neutral">68% Male · 32% Female</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Avg Review Rating</div>
+      <div class="kpi-val">3.75</div>
+      <div class="kpi-sub purple">★★★★ out of 5</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Subscription Rate</div>
+      <div class="kpi-val">27%</div>
+      <div class="kpi-sub neutral">1,053 subscribers</div>
+    </div>
+  </div>
+
+  <!-- Category + Season -->
+  <p class="section-title">Category &amp; Seasonal Breakdown</p>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Revenue by Category &amp; Season</div>
+      <div class="card-sub">Grouped bar — purchase amount split by season per category</div>
+      <canvas id="catSeasonBar" height="155"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Category Share</div>
+      <div class="card-sub">Doughnut — % of total transactions</div>
+      <canvas id="catDonut" height="155"></canvas>
+    </div>
+  </div>
+
+  <!-- Gender, Payment, Shipping -->
+  <p class="section-title">Customer &amp; Purchase Behaviour</p>
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Gender Distribution</div>
+      <div class="card-sub">By transaction count</div>
+      <canvas id="genderChart" height="170"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Payment Methods</div>
+      <div class="card-sub">Transaction share by method</div>
+      <canvas id="paymentChart" height="170"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Shipping Type</div>
+      <div class="card-sub">Preference split</div>
+      <canvas id="shippingChart" height="170"></canvas>
+    </div>
+  </div>
+
+  <!-- Frequency + Discount + Rating -->
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Purchase Frequency</div>
+      <div class="card-sub">How often customers buy</div>
+      <canvas id="freqChart" height="175"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Discount &amp; Promo Usage</div>
+      <div class="card-sub">Applied vs not applied</div>
+      <canvas id="discountChart" height="175"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Review Rating Distribution</div>
+      <div class="card-sub">Customer satisfaction spread</div>
+      <canvas id="ratingChart" height="175"></canvas>
+    </div>
+  </div>
+
+  <!-- Top items table + Avg rating by category -->
+  <p class="section-title">Product &amp; Location Intelligence</p>
+  <div class="g2b">
+    <div class="card">
+      <div class="card-title">Category Performance Table</div>
+      <div class="card-sub">Revenue, count, avg ticket and avg rating</div>
+      <table>
+        <thead><tr><th>Category</th><th>Txns</th><th>Total Rev.</th><th>Avg Ticket</th><th>Avg Rating</th><th>Rev Share</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="badge b1">Clothing</span></td>
+            <td>1,737</td><td>$104,264</td><td>$60.03</td>
+            <td><span class="stars">★★★★</span> 3.72</td>
+            <td><div class="bar-row"><div class="bar-track"><div class="bar-fill" style="width:100%;background:#1a73e8"></div></div>45%</div></td>
+          </tr>
+          <tr>
+            <td><span class="badge b2">Accessories</span></td>
+            <td>1,240</td><td>$74,200</td><td>$59.84</td>
+            <td><span class="stars">★★★★</span> 3.77</td>
+            <td><div class="bar-row"><div class="bar-track"><div class="bar-fill" style="width:72%;background:#34a853"></div></div>32%</div></td>
+          </tr>
+          <tr>
+            <td><span class="badge b3">Footwear</span></td>
+            <td>599</td><td>$36,093</td><td>$60.26</td>
+            <td><span class="stars">★★★★</span> 3.79</td>
+            <td><div class="bar-row"><div class="bar-track"><div class="bar-fill" style="width:35%;background:#fbbc04"></div></div>16%</div></td>
+          </tr>
+          <tr>
+            <td><span class="badge b4">Outerwear</span></td>
+            <td>324</td><td>$18,524</td><td>$57.17</td>
+            <td><span class="stars">★★★★</span> 3.75</td>
+            <td><div class="bar-row"><div class="bar-track"><div class="bar-fill" style="width:18%;background:#a142f4"></div></div>8%</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 10 Items Purchased</div>
+      <div class="card-sub">Horizontal bar — transaction count</div>
+      <canvas id="topItemsChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- Subscription + Avg by season -->
+  <p class="section-title" style="margin-top:16px">Loyalty &amp; Seasonal Insights</p>
+  <div class="g2b">
+    <div class="card">
+      <div class="card-title">Subscription Status vs Avg Purchase</div>
+      <div class="card-sub">Subscribers vs non-subscribers spend comparison</div>
+      <canvas id="subChart" height="175"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">Avg Purchase Amount by Season</div>
+      <div class="card-sub">Mean ticket value per season</div>
+      <canvas id="seasonAvg" height="175"></canvas>
+    </div>
+  </div>
+
+</div>
+<div class="footer">Shopping Trends Dataset · 3,900 customers · 18 attributes · Google Looker Studio Style Dashboard</div>
+
+<script>
+Chart.defaults.font.family="'Roboto',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color='#5f6368';
+Chart.defaults.plugins.legend.labels.boxWidth=10;
+
+const BL='#4285f4',GR='#34a853',YE='#fbbc04',RE='#ea4335',
+      PU='#a142f4',TE='#00acc1',OR='#ff7043',PI='#e91e8c';
+
+// Cat x Season grouped
+new Chart(document.getElementById('catSeasonBar'),{
+  type:'bar',
+  data:{
+    labels:['Clothing','Accessories','Footwear','Outerwear'],
+    datasets:[
+      {label:'Spring',data:[25566,18218,8867,4558],backgroundColor:GR+'bb',borderRadius:3},
+      {label:'Summer',data:[25524,17864,8624,3765],backgroundColor:YE+'bb',borderRadius:3},
+      {label:'Fall',data:[26726,18944,9133,5215],backgroundColor:OR+'bb',borderRadius:3},
+      {label:'Winter',data:[26448,19174,9469,4986],backgroundColor:BL+'bb',borderRadius:3},
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{legend:{position:'top'}},
+    scales:{y:{grid:{color:'#f1f3f4'},ticks:{callback:v=>'$'+v/1000+'k'}},x:{grid:{display:false}}}
+  }
+});
+
+// Cat donut
+new Chart(document.getElementById('catDonut'),{
+  type:'doughnut',
+  data:{labels:['Clothing','Accessories','Footwear','Outerwear'],
+    datasets:[{data:[1737,1240,599,324],
+      backgroundColor:[BL,GR,YE,PU],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,cutout:'67%',plugins:{legend:{position:'bottom'}}}
+});
+
+// Gender
+new Chart(document.getElementById('genderChart'),{
+  type:'bar',
+  data:{labels:['Male','Female'],
+    datasets:[{label:'Transactions',data:[2652,1248],
+      backgroundColor:[BL+'cc',PI+'cc'],borderRadius:6}]},
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#f1f3f4'}},y:{grid:{display:false}}}}
+});
+
+// Payment
+new Chart(document.getElementById('paymentChart'),{
+  type:'doughnut',
+  data:{labels:['PayPal','Credit Card','Cash','Debit Card','Venmo','Bank Transfer'],
+    datasets:[{data:[677,671,670,636,634,612],
+      backgroundColor:[BL,GR,YE,RE,PU,TE],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,cutout:'60%',plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}
+});
+
+// Shipping
+new Chart(document.getElementById('shippingChart'),{
+  type:'bar',
+  data:{labels:['Free Ship.','Standard','Store Pickup','Next Day','Express','2-Day'],
+    datasets:[{label:'Count',data:[675,654,650,648,646,627],
+      backgroundColor:[GR,BL,YE,OR,RE,PU].map(c=>c+'cc'),borderRadius:4}]},
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#f1f3f4'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+// Frequency
+new Chart(document.getElementById('freqChart'),{
+  type:'bar',
+  data:{labels:['Every 3Mo.','Annually','Quarterly','Monthly','Bi-Weekly','Fortnightly','Weekly'],
+    datasets:[{label:'Customers',data:[584,572,563,553,547,542,539],
+      backgroundColor:BL+'bb',borderRadius:4}]},
+  options:{responsive:true,plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#f1f3f4'}},x:{grid:{display:false},ticks:{maxRotation:45,font:{size:9}}}}}
+});
+
+// Discount
+new Chart(document.getElementById('discountChart'),{
+  type:'doughnut',
+  data:{labels:['No Discount','Discount Applied','No Promo','Promo Used'],
+    datasets:[{data:[2223,1677,2292,1608],
+      backgroundColor:[RE+'cc',GR+'cc',OR+'cc',BL+'cc'],borderWidth:2,borderColor:'#fff'}]},
+  options:{responsive:true,cutout:'55%',plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}
+});
+
+// Rating dist
+new Chart(document.getElementById('ratingChart'),{
+  type:'bar',
+  data:{labels:['2.5-3.0','3.0-3.5','3.5-4.0','4.0-4.5','4.5-5.0'],
+    datasets:[{label:'Customers',data:[420,780,1050,1050,600],
+      backgroundColor:[RE,OR,YE,GR,BL].map(c=>c+'cc'),borderRadius:4}]},
+  options:{responsive:true,plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#f1f3f4'}},x:{grid:{display:false}}}}
+});
+
+// Top items
+new Chart(document.getElementById('topItemsChart'),{
+  type:'bar',
+  data:{
+    labels:['Blouse','Pants','Jewelry','Shirt','Dress','Sweater','Jacket','Coat','Sunglasses','Belt'],
+    datasets:[{label:'Transactions',data:[171,171,171,169,166,164,163,161,161,161],
+      backgroundColor:Array(10).fill(0).map((_,i)=>i===0?BL:[GR,YE,OR,PU,TE,RE,PI,BL,GR][i]+'bb'),
+      borderRadius:4}]
+  },
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#f1f3f4'}},y:{grid:{display:false},ticks:{font:{size:10}}}}}
+});
+
+// Subscription
+new Chart(document.getElementById('subChart'),{
+  type:'bar',
+  data:{labels:['Non-Subscriber','Subscriber'],
+    datasets:[
+      {label:'Avg Purchase ($)',data:[59.5,60.4],backgroundColor:[RE+'cc',GR+'cc'],borderRadius:6},
+      {label:'Avg Prev. Purchases',data:[24.2,25.8],backgroundColor:[OR+'cc',BL+'cc'],borderRadius:6}
+    ]},
+  options:{responsive:true,plugins:{legend:{position:'top'}},
+    scales:{y:{grid:{color:'#f1f3f4'},beginAtZero:false,min:0},x:{grid:{display:false}}}}
+});
+
+// Season avg
+new Chart(document.getElementById('seasonAvg'),{
+  type:'bar',
+  data:{labels:['Spring','Summer','Fall','Winter'],
+    datasets:[{label:'Avg Purchase ($)',
+      data:[58.74,58.41,61.56,60.36],
+      backgroundColor:[GR,YE,OR+'cc',BL].map(c=>c+'cc'),borderRadius:6}]},
+  options:{responsive:true,plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#f1f3f4'},min:55,ticks:{callback:v=>'$'+v}},x:{grid:{display:false}}}}
+});
+</script>
+</body>
+</html>

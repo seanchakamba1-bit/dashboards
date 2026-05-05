@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopping Trends — Power BI Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#1B1A19; --panel:#252423; --card:#2D2C2B;
+    --border:#3E3D3C; --text:#E0DFDE; --muted:#A19F9D;
+    --accent:#C084FC; --accent2:#38BDF8;
+    --blue:#118DFF; --green:#00B294; --red:#F87171;
+    --yellow:#FBBF24; --orange:#FB923C; --pink:#F472B6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;}
+
+  .topbar{background:#111110;height:48px;display:flex;align-items:center;border-bottom:1px solid var(--border);}
+  .topbar-logo{width:48px;height:48px;background:linear-gradient(135deg,var(--accent),var(--blue));
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+  .topbar-title{padding:0 20px;font-size:14px;font-weight:600;color:#fff;}
+  .topbar-tabs{display:flex;margin-left:auto;}
+  .topbar-tab{padding:0 20px;height:48px;display:flex;align-items:center;font-size:13px;
+    color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;}
+  .topbar-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+  .layout{display:grid;grid-template-columns:210px 1fr;height:calc(100vh - 48px);}
+
+  .sidebar{background:#111110;border-right:1px solid var(--border);padding:14px 0;overflow-y:auto;}
+  .s-label{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.1em;padding:0 14px;margin-bottom:7px;}
+  .slicer{padding:0 14px;}
+  .sitem{display:flex;align-items:center;gap:7px;padding:4px 0;font-size:12px;color:var(--text);}
+  .sitem input{accent-color:var(--accent);}
+  .sitem.all{color:var(--accent);font-weight:600;}
+  .sdivider{height:1px;background:var(--border);margin:11px 14px;}
+  .qs{padding:0 14px;}
+  .qs-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--border);}
+  .qs-row:last-child{border:none;}
+  .qs-val{font-weight:600;color:var(--accent2);}
+
+  .main{padding:12px;overflow-y:auto;}
+  .page-title{font-size:15px;font-weight:600;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+  .page-title span{font-size:11px;color:var(--muted);font-weight:400;}
+
+  .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:10px;}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:4px;
+    padding:12px 14px;border-left:3px solid var(--accent);}
+  .kpi:nth-child(2){border-left-color:var(--accent2);}
+  .kpi:nth-child(3){border-left-color:var(--green);}
+  .kpi:nth-child(4){border-left-color:var(--yellow);}
+  .kpi:nth-child(5){border-left-color:var(--pink);}
+  .kpi-label{font-size:10px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.05em;}
+  .kpi-val{font-size:22px;font-weight:700;color:#fff;line-height:1;}
+  .kpi-sub{font-size:10px;color:var(--muted);margin-top:4px;}
+
+  .r2{display:grid;grid-template-columns:2fr 1fr;gap:9px;margin-bottom:9px;}
+  .r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-bottom:9px;}
+  .r2b{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;}
+  .r4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:9px;margin-bottom:9px;}
+
+  .viz{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:12px;}
+  .viz:hover{border-color:#555;}
+  .viz-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px;}
+  .viz-sub{font-size:10px;color:var(--muted);margin-bottom:10px;}
+
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{padding:5px 10px;text-align:left;color:var(--muted);font-weight:500;font-size:11px;border-bottom:1px solid var(--border);}
+  td{padding:5px 10px;border-bottom:1px solid var(--border);}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:rgba(255,255,255,.03);}
+  .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;}
+  .p1{background:rgba(192,132,252,.2);color:var(--accent);}
+  .p2{background:rgba(56,189,248,.2);color:var(--accent2);}
+  .p3{background:rgba(0,178,148,.2);color:var(--green);}
+  .p4{background:rgba(251,191,36,.2);color:var(--yellow);}
+  .mbar{display:flex;align-items:center;gap:5px;}
+  .mtrack{flex:1;height:4px;background:var(--border);border-radius:2px;}
+  .mfill{height:4px;border-radius:2px;}
+
+  /* Gauge-style KPI ring */
+  .gauge-wrap{display:flex;justify-content:center;align-items:center;padding:8px 0;}
+
+  .footer{text-align:right;font-size:10px;color:var(--muted);
+    padding:7px 12px;border-top:1px solid var(--border);background:#111110;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-logo">🛒</div>
+  <div class="topbar-title">Shopping Trends · Power BI</div>
+  <div class="topbar-tabs">
+    <div class="topbar-tab active">Overview</div>
+    <div class="topbar-tab">Categories</div>
+    <div class="topbar-tab">Customers</div>
+    <div class="topbar-tab">Behaviour</div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div style="margin-bottom:16px;">
+      <div class="s-label">Filters</div>
+      <div class="slicer">
+        <div class="s-label" style="padding:0;margin-bottom:5px;">Category</div>
+        <label class="sitem all"><input type="checkbox" checked> (All)</label>
+        <label class="sitem"><input type="checkbox" checked> Clothing</label>
+        <label class="sitem"><input type="checkbox" checked> Accessories</label>
+        <label class="sitem"><input type="checkbox" checked> Footwear</label>
+        <label class="sitem"><input type="checkbox" checked> Outerwear</label>
+      </div>
+    </div>
+    <div class="sdivider"></div>
+    <div style="margin-bottom:16px;">
+      <div class="slicer">
+        <div class="s-label" style="padding:0;margin-bottom:5px;">Season</div>
+        <label class="sitem all"><input type="checkbox" checked> (All)</label>
+        <label class="sitem"><input type="checkbox" checked> Spring</label>
+        <label class="sitem"><input type="checkbox" checked> Summer</label>
+        <label class="sitem"><input type="checkbox" checked> Fall</label>
+        <label class="sitem"><input type="checkbox" checked> Winter</label>
+      </div>
+    </div>
+    <div class="sdivider"></div>
+    <div style="margin-bottom:16px;">
+      <div class="slicer">
+        <div class="s-label" style="padding:0;margin-bottom:5px;">Gender</div>
+        <label class="sitem all"><input type="checkbox" checked> (All)</label>
+        <label class="sitem"><input type="checkbox" checked> Male</label>
+        <label class="sitem"><input type="checkbox" checked> Female</label>
+      </div>
+    </div>
+    <div class="sdivider"></div>
+    <div>
+      <div class="s-label">Quick Stats</div>
+      <div class="qs">
+        <div class="qs-row"><span>Customers</span><span class="qs-val">3,900</span></div>
+        <div class="qs-row"><span>Total Rev.</span><span class="qs-val">$233K</span></div>
+        <div class="qs-row"><span>Avg Ticket</span><span class="qs-val">$59.76</span></div>
+        <div class="qs-row"><span>Avg Rating</span><span class="qs-val">3.75 ★</span></div>
+        <div class="qs-row"><span>Subscribers</span><span class="qs-val">27%</span></div>
+        <div class="qs-row"><span>Discount Rate</span><span class="qs-val">43%</span></div>
+        <div class="qs-row"><span>States</span><span class="qs-val">50</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="page-title">Shopping Trends Overview <span>· 3,900 Customers · All Seasons</span></div>
+
+    <!-- KPIs -->
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-val">$233K</div>
+        <div class="kpi-sub">3,900 purchases</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Avg Purchase</div>
+        <div class="kpi-val">$59.76</div>
+        <div class="kpi-sub">Range $20–$100</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Top Category</div>
+        <div class="kpi-val" style="font-size:16px;padding-top:3px;">Clothing</div>
+        <div class="kpi-sub">1,737 txns · 44.5%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Avg Rating</div>
+        <div class="kpi-val">3.75 ★</div>
+        <div class="kpi-sub">Out of 5.0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Subscription</div>
+        <div class="kpi-val">27%</div>
+        <div class="kpi-sub">1,053 subscribers</div>
+      </div>
+    </div>
+
+    <!-- Row 1: grouped bar + donut -->
+    <div class="r2">
+      <div class="viz">
+        <div class="viz-title">Revenue by Category &amp; Season</div>
+        <div class="viz-sub">Grouped bar chart · USD</div>
+        <canvas id="pbi_catSeason" height="145"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Category Share</div>
+        <div class="viz-sub">Doughnut · % transactions</div>
+        <canvas id="pbi_catDonut" height="145"></canvas>
+      </div>
+    </div>
+
+    <!-- Row 2: 3 charts -->
+    <div class="r3">
+      <div class="viz">
+        <div class="viz-title">Payment Methods</div>
+        <div class="viz-sub">Transaction split</div>
+        <canvas id="pbi_payment" height="155"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Shipping Preferences</div>
+        <div class="viz-sub">Count by type</div>
+        <canvas id="pbi_shipping" height="155"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Purchase Frequency</div>
+        <div class="viz-sub">How often customers buy</div>
+        <canvas id="pbi_freq" height="155"></canvas>
+      </div>
+    </div>
+
+    <!-- Row 3: table + top items -->
+    <div class="r2b">
+      <div class="viz">
+        <div class="viz-title">Category Performance Table</div>
+        <div class="viz-sub">Ranked by revenue</div>
+        <table>
+          <thead><tr><th>Category</th><th>Txns</th><th>Revenue</th><th>Avg $</th><th>Share</th></tr></thead>
+          <tbody>
+            <tr><td><span class="pill p1">Clothing</span></td><td>1,737</td><td>$104,264</td><td>$60.03</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:100%;background:var(--accent)"></div></div>45%</div></td></tr>
+            <tr><td><span class="pill p2">Accessories</span></td><td>1,240</td><td>$74,200</td><td>$59.84</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:71%;background:var(--accent2)"></div></div>32%</div></td></tr>
+            <tr><td><span class="pill p3">Footwear</span></td><td>599</td><td>$36,093</td><td>$60.26</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:35%;background:var(--green)"></div></div>16%</div></td></tr>
+            <tr><td><span class="pill p4">Outerwear</span></td><td>324</td><td>$18,524</td><td>$57.17</td>
+              <td><div class="mbar"><div class="mtrack"><div class="mfill" style="width:18%;background:var(--yellow)"></div></div>8%</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Top 10 Items Purchased</div>
+        <div class="viz-sub">Horizontal bar · transaction count</div>
+        <canvas id="pbi_items" height="190"></canvas>
+      </div>
+    </div>
+
+    <!-- Row 4: discount + season avg + gender + rating -->
+    <div class="r4">
+      <div class="viz">
+        <div class="viz-title">Discount &amp; Promo Usage</div>
+        <div class="viz-sub">Applied rates</div>
+        <canvas id="pbi_discount" height="155"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Avg Purchase by Season</div>
+        <div class="viz-sub">Mean ticket value</div>
+        <canvas id="pbi_season" height="155"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Gender Split</div>
+        <div class="viz-sub">By transactions</div>
+        <canvas id="pbi_gender" height="155"></canvas>
+      </div>
+      <div class="viz">
+        <div class="viz-title">Rating by Category</div>
+        <div class="viz-sub">Avg review score</div>
+        <canvas id="pbi_rating" height="155"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">Shopping Trends · 3,900 customers · 18 attributes · Power BI Style Dashboard</div>
+
+<script>
+Chart.defaults.font.family="'DM Sans',sans-serif";
+Chart.defaults.font.size=11;
+Chart.defaults.color='#A19F9D';
+Chart.defaults.plugins.legend.labels.boxWidth=10;
+Chart.defaults.plugins.legend.labels.color='#A19F9D';
+
+const AC='#C084FC',AC2='#38BDF8',BL='#118DFF',GR='#00B294',
+      YE='#FBBF24',OR='#FB923C',RE='#F87171',PI='#F472B6';
+
+// Cat x Season
+new Chart(document.getElementById('pbi_catSeason'),{
+  type:'bar',
+  data:{
+    labels:['Clothing','Accessories','Footwear','Outerwear'],
+    datasets:[
+      {label:'Spring',data:[25566,18218,8867,4558],backgroundColor:GR+'99',borderRadius:2},
+      {label:'Summer',data:[25524,17864,8624,3765],backgroundColor:YE+'99',borderRadius:2},
+      {label:'Fall',data:[26726,18944,9133,5215],backgroundColor:OR+'99',borderRadius:2},
+      {label:'Winter',data:[26448,19174,9469,4986],backgroundColor:BL+'99',borderRadius:2},
+    ]
+  },
+  options:{responsive:true,plugins:{legend:{position:'top'}},
+    scales:{y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D',callback:v=>'$'+v/1000+'k'}},
+      x:{grid:{display:false},ticks:{color:'#A19F9D'}}}}
+});
+
+// Cat donut
+new Chart(document.getElementById('pbi_catDonut'),{
+  type:'doughnut',
+  data:{labels:['Clothing','Accessories','Footwear','Outerwear'],
+    datasets:[{data:[1737,1240,599,324],
+      backgroundColor:[AC,AC2,GR,YE],borderColor:'#2D2C2B',borderWidth:3}]},
+  options:{responsive:true,cutout:'68%',plugins:{legend:{position:'bottom'}}}
+});
+
+// Payment
+new Chart(document.getElementById('pbi_payment'),{
+  type:'doughnut',
+  data:{labels:['PayPal','Credit Card','Cash','Debit Card','Venmo','Bank Transfer'],
+    datasets:[{data:[677,671,670,636,634,612],
+      backgroundColor:[AC,BL,GR,YE,OR,RE],borderColor:'#2D2C2B',borderWidth:3}]},
+  options:{responsive:true,cutout:'60%',plugins:{legend:{position:'bottom',labels:{font:{size:9}}}}}
+});
+
+// Shipping
+new Chart(document.getElementById('pbi_shipping'),{
+  type:'bar',
+  data:{labels:['Free Ship.','Standard','Store Pickup','Next Day','Express','2-Day'],
+    datasets:[{label:'Count',data:[675,654,650,648,646,627],
+      backgroundColor:[GR,AC2,YE,OR,AC,RE].map(c=>c+'cc'),borderRadius:3}]},
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},
+      y:{grid:{display:false},ticks:{color:'#A19F9D',font:{size:10}}}}}
+});
+
+// Frequency
+new Chart(document.getElementById('pbi_freq'),{
+  type:'bar',
+  data:{labels:['Ev.3Mo.','Annual','Qrtly','Monthly','Bi-Wk.','Fortni.','Weekly'],
+    datasets:[{label:'Customers',data:[584,572,563,553,547,542,539],
+      backgroundColor:AC+'99',borderRadius:3}]},
+  options:{responsive:true,plugins:{legend:{display:false}},
+    scales:{y:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},
+      x:{grid:{display:false},ticks:{color:'#A19F9D',font:{size:9}}}}}
+});
+
+// Top items
+new Chart(document.getElementById('pbi_items'),{
+  type:'bar',
+  data:{
+    labels:['Blouse','Pants','Jewelry','Shirt','Dress','Sweater','Jacket','Coat','Sunglasses','Belt'],
+    datasets:[{label:'Transactions',data:[171,171,171,169,166,164,163,161,161,161],
+      backgroundColor:[AC,AC2,GR,YE,OR,RE,PI,BL,AC,AC2].map(c=>c+'cc'),borderRadius:3}]
+  },
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},
+      y:{grid:{display:false},ticks:{color:'#A19F9D',font:{size:10}}}}}
+});
+
+// Discount
+new Chart(document.getElementById('pbi_discount'),{
+  type:'doughnut',
+  data:{labels:['No Discount','Discount','No Promo','Promo Used'],
+    datasets:[{data:[2223,1677,2292,1608],
+      backgroundColor:[RE+'cc',GR+'cc',OR+'cc',AC+'cc'],borderColor:'#2D2C2B',borderWidth:3}]},
+  options:{responsive:true,cutout:'58%',plugins:{legend:{position:'bottom',labels:{font:{size:9}}}}}
+});
+
+// Season avg
+new Chart(document.getElementById('pbi_season'),{
+  type:'bar',
+  data:{labels:['Spring','Summer','Fall','Winter'],
+    datasets:[{label:'Avg Purchase',data:[58.74,58.41,61.56,60.36],
+      backgroundColor:[GR,YE,OR,BL].map(c=>c+'cc'),borderRadius:4}]},
+  options:{responsive:true,plugins:{legend:{display:false},
+    tooltip:{callbacks:{label:c=>'$'+c.raw.toFixed(2)}}},
+    scales:{y:{grid:{color:'#3E3D3C'},min:55,ticks:{color:'#A19F9D',callback:v=>'$'+v}},
+      x:{grid:{display:false},ticks:{color:'#A19F9D'}}}}
+});
+
+// Gender
+new Chart(document.getElementById('pbi_gender'),{
+  type:'bar',
+  data:{labels:['Male','Female'],
+    datasets:[{label:'Transactions',data:[2652,1248],
+      backgroundColor:[AC2+'cc',PI+'cc'],borderRadius:5}]},
+  options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:'#3E3D3C'},ticks:{color:'#A19F9D'}},
+      y:{grid:{display:false},ticks:{color:'#A19F9D'}}}}
+});
+
+// Rating by category
+new Chart(document.getElementById('pbi_rating'),{
+  type:'bar',
+  data:{labels:['Clothing','Accessories','Footwear','Outerwear'],
+    datasets:[{label:'Avg Rating',data:[3.72,3.77,3.79,3.75],
+      backgroundColor:[AC,AC2,GR,YE],borderRadius:4}]},
+  options:{responsive:true,plugins:{legend:{display:false},
+    tooltip:{callbacks:{label:c=>c.raw.toFixed(2)+' / 5'}}},
+    scales:{y:{grid:{color:'#3E3D3C'},min:3.5,max:4,ticks:{color:'#A19F9D'}},
+      x:{grid:{display:false},ticks:{color:'#A19F9D',font:{size:9}}}}}
+});
+</script>
+</body>
+</html>
